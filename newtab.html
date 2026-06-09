@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Tab</title>
+  <link rel="stylesheet" href="newtab.css">
+</head>
+<body>
+
+  <!-- Chrome Bookmarks Bar -->
+  <nav id="bookmarksBar" class="bookmarks-bar" aria-label="Bookmarks bar"></nav>
+
+  <!-- Background layer -->
+  <div class="bg-layer"></div>
+
+  <!-- Search Overlay -->
+  <div id="searchOverlay" class="search-overlay" aria-hidden="true">
+    <form id="searchForm" class="search-form" role="search">
+      <input id="searchInput" type="search" class="search-input"
+        placeholder="Search Google or type a URL"
+        autocomplete="off" spellcheck="false" aria-label="Search">
+    </form>
+  </div>
+
+  <!-- Main Content -->
+  <div id="contentWrapper" class="content-wrapper">
+
+    <!-- Clock -->
+    <div class="clock-section">
+      <div id="clockTime" class="clock-time"></div>
+      <div id="clockDate" class="clock-date"></div>
+    </div>
+
+    <!-- Google Apps Panel -->
+    <div id="appsPanel" class="apps-panel" role="list" aria-label="Google apps"></div>
+
+    <!-- Shortcuts + Bookmark actions -->
+    <div class="shortcuts-section">
+      <div id="shortcutsRow" class="shortcuts-row" role="list" aria-label="Shortcuts"></div>
+      <div class="bookmark-actions">
+        <button id="exportBookmarksBtn" class="bookmark-action-btn" title="Export shortcuts to JSON">
+          ↑ Export
+        </button>
+        <button id="importBookmarksBtn" class="bookmark-action-btn" title="Import shortcuts from JSON">
+          ↓ Import
+        </button>
+        <input id="importFileInput" type="file" accept=".json" style="display:none" aria-hidden="true">
+      </div>
+    </div>
+
+    <!-- Gemini Panel -->
+    <div id="geminiPanel" class="gemini-panel" style="display:none" aria-label="Gemini AI panel">
+      <div class="gemini-panel-header">
+        <span class="gemini-icon">✦</span>
+        <span class="gemini-title">Gemini</span>
+        <div class="gemini-tabs" role="tablist">
+          <button class="gemini-tab active" data-tab="brief" role="tab">Daily Brief</button>
+          <button class="gemini-tab" data-tab="interests" role="tab">Interests</button>
+          <button class="gemini-tab" data-tab="suggestions" role="tab">Suggestions</button>
+        </div>
+        <button id="geminiRefreshBtn" class="gemini-refresh-btn" title="Refresh (bypass cache)">↻</button>
+      </div>
+      <div id="geminiContent" class="gemini-content" role="tabpanel"></div>
+    </div>
+
+  </div><!-- /content-wrapper -->
+
+  <!-- Settings Button (fixed) -->
+  <button id="settingsBtn" class="settings-btn" title="Settings" aria-label="Open settings">⚙</button>
+
+  <!-- ── Add Shortcut Modal ── -->
+  <div id="modalBackdrop" class="modal-backdrop" style="display:none" role="presentation">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h2 id="modalTitle" class="modal-title">Add Shortcut</h2>
+      <div class="modal-field">
+        <label for="shortcutName">Name</label>
+        <input id="shortcutName" type="text" placeholder="e.g. GitHub" autocomplete="off">
+      </div>
+      <div class="modal-field">
+        <label for="shortcutUrl">URL</label>
+        <input id="shortcutUrl" type="url" placeholder="https://example.com" autocomplete="off">
+      </div>
+      <div class="modal-actions">
+        <button id="modalCancel" class="btn-secondary">Cancel</button>
+        <button id="modalSave" class="btn-primary">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Settings Modal ── -->
+  <div id="settingsBackdrop" class="modal-backdrop" style="display:none" role="presentation">
+    <div class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <h2 id="settingsTitle" class="modal-title">Settings</h2>
+
+      <section class="settings-section">
+        <h3>Gemini API Key</h3>
+        <div class="modal-field">
+          <label for="geminiApiKey">API Key</label>
+          <div class="api-key-row">
+            <input id="geminiApiKey" type="password" placeholder="AIza…" autocomplete="off" spellcheck="false">
+            <button id="toggleApiKeyVisibility" class="btn-icon" type="button" title="Show / hide key">👁</button>
+          </div>
+          <p class="field-hint">Free key at <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com</a></p>
+        </div>
+
+        <div class="modal-field">
+          <label for="geminiModel">Model</label>
+          <select id="geminiModel">
+            <optgroup label="── Free Tier ──">
+              <option value="gemini-2.5-flash">Gemini 2.5 Flash — FREE · 1,500 req/day · recommended</option>
+              <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite — FREE · fastest &amp; cheapest</option>
+            </optgroup>
+            <optgroup label="── Paid ──">
+              <option value="gemini-2.5-pro">Gemini 2.5 Pro — $1.25/M in · $10/M out</option>
+              <option value="gemini-3.1-pro">Gemini 3.1 Pro — $2/M in · 2M context window</option>
+              <option value="gemini-3.5-flash">Gemini 3.5 Flash — $1.50/M in · speed+frontier</option>
+            </optgroup>
+            <optgroup label="── Custom ──">
+              <option value="__custom__">Enter custom model ID…</option>
+            </optgroup>
+          </select>
+        </div>
+        <div id="customModelField" class="modal-field" style="display:none">
+          <label for="geminiModelCustom">Custom model ID</label>
+          <input id="geminiModelCustom" type="text" placeholder="e.g. gemini-2.5-flash-lite" autocomplete="off" spellcheck="false">
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <h3>Gemini Features</h3>
+        <p class="field-hint" style="margin-bottom:12px">Requires an API key above. Features are independent.</p>
+
+        <div class="toggle-row">
+          <label class="toggle-label" for="featureDailyBrief">
+            <input type="checkbox" id="featureDailyBrief">
+            <span class="toggle-switch" aria-hidden="true"></span>
+            <span class="toggle-text">
+              <strong>Daily Brief</strong>
+              <span>Weather · news summary · date greeting</span>
+            </span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <label class="toggle-label" for="featureInterests">
+            <input type="checkbox" id="featureInterests">
+            <span class="toggle-switch" aria-hidden="true"></span>
+            <span class="toggle-text">
+              <strong>Interest Analysis</strong>
+              <span>Insights from your 7-day browsing patterns</span>
+            </span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <label class="toggle-label" for="featureSuggestions">
+            <input type="checkbox" id="featureSuggestions">
+            <span class="toggle-switch" aria-hidden="true"></span>
+            <span class="toggle-text">
+              <strong>Site Suggestions</strong>
+              <span>New bookmarks based on frequent sites</span>
+            </span>
+          </label>
+        </div>
+      </section>
+
+      <div class="modal-actions">
+        <button id="settingsCancel" class="btn-secondary">Cancel</button>
+        <button id="settingsSave" class="btn-primary">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="newtab.js"></script>
+</body>
+</html>
