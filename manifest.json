@@ -4,6 +4,11 @@
   "version": "3.0",
   "description": "Custom new tab with Google apps, bookmarks, and Gemini AI",
   "chrome_url_overrides": { "newtab": "newtab.html" },
+  "icons": {
+    "16":  "icons/icon16.png",
+    "48":  "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "permissions": ["storage", "history", "bookmarks"],
   "host_permissions": [
     "https://generativelanguage.googleapis.com/*",
